@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VocabStar 保存データ確認</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#111827;font:16px/1.6 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:18px}section{background:white;border:1px solid #dbe1ea;border-radius:14px;padding:16px;margin:14px 0}h1{font-size:23px}h2{font-size:18px;overflow-wrap:anywhere}p{margin:8px 0}button{min-height:44px;border:1px solid #cbd5e1;border-radius:9px;padding:9px 14px;background:#fff;color:#1744a3;font-size:15px;cursor:pointer}button:disabled{opacity:.5}.notice{background:#fff8dd;padding:12px;border-radius:10px}.muted{font-size:13px;color:#596477}ul{padding-left:22px;overflow-wrap:anywhere}</style></head>
+<body><main><h1>VocabStar 保存データ確認</h1>
+<p class="notice">このページは<strong>同期・ログイン・データの上書きを行いません</strong>。この端末に残る保存データを読み取り、候補をダウンロードします。まだ復元はしません。</p>
+<p>普段VocabStarを使っていた端末・ブラウザで確認してください。Safariとホーム画面版など、開き方によって同じ保存データが見えない場合があります。</p>
+<button id="scanBtn">残っているデータを確認</button><p id="status" role="status">ボタンを押すと端末内だけを調べます。</p><div id="results"></div>
+<p class="muted">「TOEIC」がない候補でも、中の単語帳名を確認してください。候補が見つかればJSONを保存し、このチャットへ添付してください。パスワードやログイン用トークンは取得しません。</p>
+</main><script src="./recovery.js"></script></body></html>
