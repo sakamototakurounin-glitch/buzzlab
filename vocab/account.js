@@ -30,7 +30,7 @@
     if(token){localStorage.setItem(SESSION_KEY,token);localStorage.setItem(USER_KEY,username)}
     else{localStorage.removeItem(SESSION_KEY);localStorage.removeItem(USER_KEY)}
     el('accountBtn').textContent=token?username:'ログイン';
-    setStatus(token?'同期済み':'この端末のみ',token?'online':'');
+    setStatus(token?'手動同期（自動オフ）':'この端末のみ',token?'online':'');
   };
   async function api(path,options={}){
     if(!API_BASE)throw new Error('アカウント機能の接続先がまだ設定されていません。');
@@ -43,7 +43,7 @@
       response=await fetch(`${API_BASE}${path}`,{...options,headers,signal:controller.signal});
       try{body=await response.json()}catch(e){if(controller.signal.aborted)throw e}
     }catch(error){
-      if(controller.signal.aborted)throw new Error('通信がタイムアウトしました。端末のデータは残っています。「今すぐ同期」で再試行してください。');
+      if(controller.signal.aborted)throw new Error('通信がタイムアウトしました。端末のデータは残っています。送信・読込の方向を確認して、手動で再試行してください。');
       throw error
     }finally{clearTimeout(timer)}
     if(!response.ok){
@@ -97,7 +97,7 @@
     clearTimeout(syncTimer);setStatus('同期中…','syncing');
     try{
       const result=await api('/api/data',{method:'PUT',body:JSON.stringify({data:await makeBundle()})});
-      if(uploadingRevision===revision){await userStorage.removeItem(DIRTY_KEY);setStatus('同期済み','online')}
+      if(uploadingRevision===revision){await userStorage.removeItem(DIRTY_KEY);setStatus('手動保存完了・自動同期オフ','online')}
       else setStatus('変更あり','syncing');
       el('lastSyncText').textContent=`最終同期: ${new Date(result.updatedAt).toLocaleString()}`
       return true
@@ -106,7 +106,7 @@
   function scheduleUpload(){
     if(!token||applyingCloud)return;
     revision++;
-    userStorage.setItem(DIRTY_KEY,'1');clearTimeout(syncTimer);setStatus('変更あり','syncing');syncTimer=setTimeout(()=>upload().catch(()=>{}),700)
+    userStorage.setItem(DIRTY_KEY,'1');setStatus('端末保存済み・クラウド未送信','');
   }
   window.addEventListener('vocabstar-trio-changed',scheduleUpload);
   const originalSave=window.save;
@@ -127,6 +127,9 @@
   }
   async function afterAuthentication(result){
     setSession(result.token,result.username);el('authDialog').close();
+    el('accountUsername').textContent=result.username;el('accountDialog').showModal();
+  }
+  async function chooseCloud(){
     const cloud=await api('/api/data');
     pendingCloudData=cloud.data;
     const localWords=countWords(state),cloudWords=countWords(cloud.data?.state);
@@ -143,24 +146,22 @@
     catch(error){el('authError').textContent=error.message}
     finally{el('authSubmitBtn').disabled=false}
   };
-  el('migrateLocalBtn').onclick=async()=>{try{if(pendingCloudData)try{localStorage.setItem(`vocabstar_cloud_backup_${Date.now()}`,JSON.stringify(pendingCloudData))}catch(e){}await upload();pendingCloudData=null;el('migrationDialog').close()}catch(error){alert(error.message)}};
-  el('useCloudBtn').onclick=async()=>{try{const cloud=await api('/api/data');await applyBundle(cloud.data);pendingCloudData=null;el('migrationDialog').close();setStatus('同期済み','online')}catch(error){alert(error.message)}};
-  el('keepLocalBtn').onclick=async()=>{try{await api('/api/logout',{method:'POST'})}catch(e){}pendingCloudData=null;setSession('','');el('migrationDialog').close()};
-  el('syncNowBtn').onclick=()=>upload().catch(error=>alert(error.message));
+  el('migrateLocalBtn').onclick=async()=>{if(!confirm('この端末のデータでクラウド全体を置き換えます。よろしいですか？'))return;try{if(pendingCloudData)try{localStorage.setItem(`vocabstar_cloud_backup_${Date.now()}`,JSON.stringify(pendingCloudData))}catch(e){}await upload();pendingCloudData=null;el('migrationDialog').close()}catch(error){alert(error.message)}};
+  el('useCloudBtn').onclick=async()=>{if(!confirm('クラウドのデータをこの端末へ読み込みます。この端末の未送信の変更は置き換わります。よろしいですか？'))return;try{const cloud=await api('/api/data');await applyBundle(cloud.data);await userStorage.removeItem(DIRTY_KEY);pendingCloudData=null;el('migrationDialog').close();setStatus('手動読込完了・自動同期オフ','online')}catch(error){alert(error.message)}};
+  el('keepLocalBtn').onclick=()=>{pendingCloudData=null;el('migrationDialog').close()};
+  el('syncNowBtn').onclick=async()=>{
+    if(!confirm('この端末のデータでクラウド全体を置き換えます。復元したクラウドを消さないよう、送信方向を確認してください。保存しますか？'))return;
+    try{await upload()}catch(error){alert(error.message)}
+  };
+  el('loadCloudBtn').onclick=()=>chooseCloud().catch(error=>alert(error.message));
   el('logoutBtn').onclick=async()=>{
-    if(userStorage.getItem(DIRTY_KEY))try{await upload()}catch(error){alert('クラウドへ同期できませんでした。端末内のデータは残っています。')}
     try{await api('/api/logout',{method:'POST'})}catch(e){}
     setSession('','');el('accountDialog').close()
   };
 
   setSession(token,username);
-  if(token&&API_BASE)api('/api/me').then(async me=>{
+  if(token&&API_BASE)api('/api/me').then(me=>{
     setSession(token,me.username);
-    if(userStorage.getItem(DIRTY_KEY))await upload();
-    else{
-      const cloud=await api('/api/data');
-      if(cloud.data)await applyBundle(cloud.data)
-    }
   }).catch(()=>setSession('',''));
 })();
 

@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+(async()=>{
+  const store=new Map([['vocabstar_account_session_v1','token'],['vocabstar_account_user_v1','Kanta'],['vocabstar_account_dirty_v1','1']]),els=new Map(),requests=[],listeners={},delays=[];
+  const el=id=>{if(!els.has(id))els.set(id,{textContent:'',value:'',checked:false,close(){},showModal(){}});return els.get(id)};
+  const trio={exportData:async()=>({version:1}),importData:async()=>{throw Error('Unexpected automatic import')}};
+  el('trioFrame').contentWindow={VocabStarTrioCloud:trio};
+  let saves=0,confirmed=false;
+  const env={state:{files:[{id:'f',lists:[{id:'l',words:[{en:'keep'}]}]}],settings:{}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size}},document:{getElementById:el},console,AbortController,setTimeout(fn,ms){delays.push(ms);return setTimeout(fn,ms)},clearTimeout,confirm:()=>confirmed,alert:assert.fail};
+  env.window={VOCABSTAR_CONFIG:{apiBaseUrl:'https://test.invalid'},save:async()=>{saves++;return true},addEventListener:(type,fn)=>listeners[type]=fn};
+  env.fetch=async(url,opts)=>{requests.push({url,opts});return {ok:true,json:async()=>url.endsWith('/api/me')?{username:'Kanta'}:url.endsWith('/api/login')?{token:'token2',username:'Kanta'}:url.endsWith('/api/data')&&opts.method!=='PUT'?{data:{state:env.state}}:{updatedAt:new Date().toISOString()}}};
+  vm.createContext(env);vm.runInContext(fs.readFileSync('vocab/account.js','utf8'),env);await new Promise(r=>setTimeout(r,25));
+  const dataCalls=()=>requests.filter(r=>r.url.endsWith('/api/data'));
+  assert.equal(dataCalls().length,0);
+  await env.window.save();listeners['vocabstar-trio-changed']();assert.equal(saves,1);assert.equal(dataCalls().length,0);assert(!delays.includes(700));
+  await el('syncNowBtn').onclick();assert.equal(dataCalls().length,0);
+  confirmed=true;await el('syncNowBtn').onclick();assert.equal(dataCalls().filter(r=>r.opts.method==='PUT').length,1);
+  store.set('vocabstar_account_dirty_v1','1');await el('logoutBtn').onclick();assert.equal(dataCalls().length,1);
+  el('authUsername').value='Kanta';el('authPassword').value='test-only';await el('authSubmitBtn').onclick();assert.equal(dataCalls().length,1,'login never downloads or uploads');
+  await el('loadCloudBtn').onclick();assert.equal(dataCalls().length,2);assert.equal(dataCalls()[1].opts.method,undefined);
+  confirmed=false;await el('useCloudBtn').onclick();assert.equal(dataCalls().length,2,'cancelled import never applies cloud');
+  console.log('PASS: dirty startup, local edits, Trio changes, logout and login never transfer data; manual upload requires confirmation; download is explicit');
+})().catch(e=>{console.error(e);process.exitCode=1});

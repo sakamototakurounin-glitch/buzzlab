@@ -14,6 +14,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
   ctx.fetch=async(url,opts)=>{requests.push({url,opts});return {ok:true,json:async()=>url.endsWith('/api/me')?{username:'user'}:opts.method==='PUT'?{updatedAt:new Date().toISOString()}:{data:cloud}}};
   vm.createContext(ctx);vm.runInContext(fs.readFileSync('vocab/account.js','utf8'),ctx);
   await new Promise(r=>setTimeout(r,30));
+  assert.equal(ctx.state.files[0].id,'local');assert.equal(persisted,undefined);
+  ctx.confirm=()=>true;el('migrationDialog').showModal=()=>{};await el('loadCloudBtn').onclick();await el('useCloudBtn').onclick();
   assert.equal(ctx.state.files[0].id,'cloud');assert.equal(JSON.parse(persisted).files[0].id,'cloud');assert(backup);assert(trioImported);
   assert.equal(legacy.get('vocabstar_v3'),'old-local-copy');assert.equal(legacy.get('vocabstar_account_session_v1'),'token');assert.equal(small.get('vocabstar_flash_progress_v2'),'progress');
   await ctx.window.save();await el('syncNowBtn').onclick();

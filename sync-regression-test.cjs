@@ -17,8 +17,10 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
   env.fetch=async(url,opts)=>{requests.push({url,opts});return {ok:true,json:async()=>url.endsWith('/api/me')?{username:'test-user'}:{ok:true,updatedAt:new Date().toISOString()}}};
   vm.createContext(env);vm.runInContext(fs.readFileSync('vocab/account.js','utf8'),env);
   await new Promise(resolve=>setTimeout(resolve,30));
+  assert(!requests.some(r=>r.url.endsWith('/api/data')),'startup never syncs even when dirty');
+  env.confirm=()=>true;await el('syncNowBtn').onclick();
   const saved=requests.find(r=>r.opts.method==='PUT');assert.ok(saved,'sync reaches API');
-  const bundle=JSON.parse(saved.opts.body).data;assert.deepEqual(bundle.state,state);assert.deepEqual(bundle.trio,trioData);assert.equal(el('accountStatusText').textContent,'同期済み');assert.equal(store.has('vocabstar_account_dirty_v1'),false);
+  const bundle=JSON.parse(saved.opts.body).data;assert.deepEqual(bundle.state,state);assert.deepEqual(bundle.trio,trioData);assert.equal(el('accountStatusText').textContent,'手動保存完了・自動同期オフ');assert.equal(store.has('vocabstar_account_dirty_v1'),false);
   el('trioFrame').contentWindow.VocabStarTrioCloud.exportData=()=>Promise.reject(new Error('Trio test failure'));
   store.set('vocabstar_account_dirty_v1','1');await el('syncNowBtn').onclick();
   assert.equal(el('accountStatusText').textContent,'同期できません');assert.equal(store.has('vocabstar_account_dirty_v1'),true);

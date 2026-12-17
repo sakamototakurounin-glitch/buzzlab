@@ -1,4 +1,4 @@
-const CACHE='vocabstar-cache-v31-large-storage';
+const CACHE='vocabstar-cache-v32-manual-sync';
 const ASSETS=['./','./index.html','./trio.html','./quiz-core.js','./storage.js','./bootstrap.js','./manifest.webmanifest','./image-import.js','./account-config.js','./account.js'];
 
 async function injectImageImport(resp){

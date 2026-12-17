@@ -339,7 +339,8 @@
   <div class="row"><h2 class="grow">アカウント</h2><button class="btn" data-close="accountDialog">閉じる</button></div>
   <p><b id="accountUsername"></b> でログイン中です。</p>
   <div class="muted" id="lastSyncText"></div>
-  <div class="row" style="margin-top:12px"><button class="btn" id="syncNowBtn">今すぐ同期</button><button class="btn danger" id="logoutBtn">ログアウト</button></div>
+  <p class="muted">自動同期はオフです。通常の変更はこの端末に保存します。クラウドとの送受信は下のボタンで行ってください。</p>
+  <div class="row" style="margin-top:12px"><button class="btn" id="syncNowBtn">クラウドへ保存</button><button class="btn" id="loadCloudBtn">クラウドから読み込む</button><button class="btn danger" id="logoutBtn">ログアウト</button></div>
 </div></dialog>
 
 <dialog id="migrationDialog"><div class="modal">
