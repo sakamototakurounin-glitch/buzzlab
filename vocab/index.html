@@ -578,9 +578,9 @@ function render(){
   const raw=wordsForView();
 
   importBtn.disabled=!viewMode.startsWith('list');
-  const isStarMerged=viewMode==='star1'||viewMode==='star2';
-  starExportBtn.classList.toggle('hidden',!isStarMerged);
-  document.querySelector('.stickyActions')?.classList.toggle('exporting',isStarMerged);
+  const canExport=viewMode==='star1'||viewMode==='star2'||viewMode.startsWith('list');
+  starExportBtn.classList.toggle('hidden',!canExport);
+  document.querySelector('.stickyActions')?.classList.toggle('exporting',canExport);
 
   const words=filteredWords();wordBody.innerHTML='';
   words.forEach(w=>{
@@ -806,6 +806,7 @@ document.getElementById('fileExportBtn').onclick=exportFileWords;
 
 /* star merged export */
 function exportStarMerged(){
+  if(viewMode.startsWith('list'))return exportCurrentList();
   if(viewMode!=='star1'&&viewMode!=='star2')return;
   const words=wordsForView();
   if(!words.length){alert('エクスポートする単語がありません。');return}
@@ -824,6 +825,22 @@ function exportStarMerged(){
   document.body.appendChild(a);
   a.click();
   a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* 単語帳リストの1冊を、表示中の絞り込み（全て/★付き/★1/★★）のまま書き出す。検索欄は無視する */
+function exportCurrentList(){
+  const list=currentList();
+  const words=wordsForView();
+  if(!list||!words.length){alert('エクスポートする単語がありません。');return}
+  const clean=s=>String(s??'').replace(/\t/g,' ').replace(/\r?\n/g,' ');
+  const text=words.map(w=>[clean(w.en),clean(w.jp),clean(w.example||'')].join('\t')).join('\n');
+  const safe=s=>String(s||'').replace(/[\\/:*?"<>|]/g,'_');
+  const suffix={listStarred:'_starred',listStar1:'_star1',listStar2:'_star2'}[viewMode]||'';
+  const url=URL.createObjectURL(new Blob([text],{type:'text/tab-separated-values;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.href=url;a.download=`${safe(currentFile()?.name||'VocabStar')}_${safe(list.name||'list')}${suffix}.tsv`;
+  document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
